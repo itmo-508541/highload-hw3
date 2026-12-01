@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- Общие настройки клиента и демонов Hadoop. -->
+<configuration>
+  <property>
+    <!-- TODO: адрес файловой системы по умолчанию: hdfs://<hostname NameNode>:<RPC-порт>.
+         Какой RPC-порт у NameNode в Hadoop 3 по умолчанию? -->
+    <name>fs.defaultFS</name>
+    <value>TODO</value>
+  </property>
+</configuration>

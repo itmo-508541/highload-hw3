@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!-- Настройки MapReduce. -->
+<configuration>
+  <property>
+    <!-- TODO: где выполнять задачу?
+         local — LocalJobRunner внутри контейнера-клиента (данные всё равно читаются из HDFS);
+         yarn  — нужен ResourceManager + NodeManager в compose (заданием не требуется).
+         Выбери и объясни в README. -->
+    <name>mapreduce.framework.name</name>
+    <value>TODO</value>
+  </property>
+</configuration>

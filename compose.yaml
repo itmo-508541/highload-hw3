@@ -1,0 +1,103 @@
+# HW3: Hadoop (HDFS + MapReduce), ClickHouse, Redis.
+# Всё поднимается одной командой: docker compose up -d --build
+#
+# Метки в комментариях:
+#   TODO       — можно доделать с помощью AI (каркас, конфиги, шаблоны).
+#   TODO(сам)  — по правилам задания решаешь САМ (блок/репликация, ключи ClickHouse,
+#                политика вытеснения Redis, гипотезы и выводы).
+
+# Общий кусок для всех Hadoop-сервисов (YAML-якорь, чтобы не повторяться).
+x-hadoop: &hadoop
+  # TODO: зафиксируй версию образа (не latest). Например apache/hadoop:3.x.y — проверь,
+  #       какие теги реально есть на Docker Hub.
+  # TODO: проверь, есть ли в образе python3 (нужен для Hadoop Streaming):
+  #       docker run --rm <образ> python3 --version
+  #       Если нет — понадобится свой Dockerfile в ./hadoop и секция build вместо image.
+  image: apache/hadoop:TODO
+  environment:
+    # TODO: проверь, где в образе лежат конфиги Hadoop (echo $HADOOP_CONF_DIR внутри контейнера)
+    HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+  volumes: &hadoop-volumes
+    - ./hadoop:/lab:ro            # скрипты, mapper/reducer, генератор
+    - ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+    - ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    - ./hadoop/conf/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+  # TODO: нужен ли общий network? (по умолчанию compose создаёт одну сеть на проект)
+
+services:
+  # ---------------------------------------------------------------- Часть 1: HDFS
+  namenode:
+    <<: *hadoop
+    hostname: namenode
+    # TODO: команда запуска NameNode. Учти, что при ПЕРВОМ старте каталог метаданных
+    #       нужно отформатировать (hdfs namenode -format), а при повторном — нет.
+    command: ["TODO"]
+    ports:
+      - "9870:9870"   # веб-интерфейс NameNode
+    # ВНИМАНИЕ: `<<: *hadoop` НЕ склеивает списки — свой `volumes:` целиком заменит
+    # список из якоря. TODO: перечисли здесь и общие монтирования (конфиги, /lab), и data-volume.
+    volumes:
+      - namenode-data:/TODO       # TODO: путь = dfs.namenode.name.dir из hdfs-site
+
+  datanode1:
+    <<: *hadoop
+    hostname: datanode1
+    command: ["TODO"]             # TODO: запуск DataNode
+    depends_on: [namenode]
+    volumes:                      # TODO: + общие монтирования (см. комментарий у namenode)
+      - datanode1-data:/TODO      # TODO: путь = dfs.datanode.data.dir
+
+  # TODO: datanode2 и datanode3 по образцу datanode1 (свой hostname и свой volume у каждого).
+  #       Подумай: что будет, если три DataNode получат ОДИН общий volume?
+
+  hdfs-init:
+    <<: *hadoop
+    # Одноразовый init-сервис: дождаться кластера, сгенерировать файл, положить в HDFS.
+    command: ["bash", "/lab/init-hdfs.sh"]
+    depends_on: [namenode, datanode1]   # TODO: + остальные DataNode
+    restart: "no"
+
+  # ---------------------------------------------------------------- Часть 2: ClickHouse
+  clickhouse:
+    image: clickhouse/clickhouse-server:TODO   # TODO: фиксированная версия, не latest
+    ports:
+      - "8123:8123"   # HTTP
+      - "9000:9000"   # нативный протокол
+    environment:
+      # TODO: как задать НЕпустой пароль пользователю default? Подумай, почему это
+      #       нельзя сделать через ALTER USER default в 02_users.sql
+      #       (подсказка: где хранится этот пользователь — users.xml или SQL?).
+      # TODO: какая переменная разрешает default-пользователю создавать других
+      #       пользователей через SQL (access management)?
+      CLICKHOUSE_PASSWORD: "TODO"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./clickhouse/initdb:/docker-entrypoint-initdb.d:ro
+      # TODO: вспомни, когда init-скрипты выполняются, а когда нет (пустой/непустой volume).
+    # TODO: ulimits nofile — посмотри рекомендации в документации образа.
+
+  # ---------------------------------------------------------------- Часть 3: Redis
+  redis:
+    image: redis:TODO             # TODO: фиксированная версия
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis-data:/data          # здесь будет лежать AOF
+    ports:
+      - "6379:6379"               # TODO: нужен ли порт наружу, если нагрузка идёт из контейнера?
+
+  redis-load:
+    # Генератор нагрузки. Запуск вручную: docker compose run --rm redis-load
+    build: ./redis
+    profiles: ["tools"]           # чтобы не стартовал на обычном `up`
+    depends_on: [redis]
+    environment:
+      REDIS_HOST: redis
+      # TODO: параметры нагрузки (число операций, потоков и т.п.) через env
+
+volumes:
+  namenode-data:
+  datanode1-data:
+  # TODO: datanode2-data, datanode3-data
+  clickhouse-data:
+  redis-data:

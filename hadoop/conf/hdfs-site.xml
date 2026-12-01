@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!-- Настройки HDFS. -->
+<configuration>
+  <property>
+    <!-- TODO(сам): фактор репликации. Задание требует 3 — объясни в README, почему
+         при 3 DataNode это максимум и что будет при отказе одного узла. -->
+    <name>dfs.replication</name>
+    <value>TODO</value>
+  </property>
+  <property>
+    <!-- TODO(сам): размер блока 16–32 МБ, значение в БАЙТАХ (или с суффиксом m).
+         Посчитай заранее, на сколько блоков разобьётся твой файл, и запиши в README. -->
+    <name>dfs.blocksize</name>
+    <value>TODO</value>
+  </property>
+  <property>
+    <!-- TODO: каталог метаданных NameNode (должен совпасть с volume в compose.yaml) -->
+    <name>dfs.namenode.name.dir</name>
+    <value>file:///TODO</value>
+  </property>
+  <property>
+    <!-- TODO: каталог блоков DataNode (должен совпасть с volume в compose.yaml) -->
+    <name>dfs.datanode.data.dir</name>
+    <value>file:///TODO</value>
+  </property>
+
+  <!-- TODO: в Docker узлы видят друг друга по hostname, а не по IP хоста.
+       Найди свойства dfs.client.use.datanode.hostname / dfs.datanode.use.datanode.hostname
+       и реши, нужны ли они тебе. -->
+
+  <!-- TODO: для эксперимента с отказом DataNode NameNode по умолчанию ждёт ~10 минут,
+       прежде чем признать узел мёртвым. Найди свойства heartbeat / recheck-interval,
+       которые это ускоряют, и объясни в README, что именно ты поменял. -->
+</configuration>
