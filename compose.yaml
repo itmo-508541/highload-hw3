@@ -6,27 +6,31 @@
 #   TODO(сам)  — по правилам задания решаешь САМ (блок/репликация, ключи ClickHouse,
 #                политика вытеснения Redis, гипотезы и выводы).
 
-# Общий кусок для всех Hadoop-сервисов (YAML-якорь, чтобы не повторяться).
-x-hadoop: &hadoop
+x-hadoop-volumes:
+  - &vol-lab    ./hadoop:/lab:ro            # скрипты, mapper/reducer, генератор
+  - &vol-core   ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+  - &vol-hdfs   ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+  - &vol-mapred ./hadoop/conf/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+
+x-hadoop-datanode: &datanode
   image: apache/hadoop:3.5.0
-
-x-hadoop-volumes: 
-  volumes:
-    - &vol-lab    ./hadoop:/lab:ro            # скрипты, mapper/reducer, генератор
-    - &vol-core   ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
-    - &vol-hdfs   ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
-    - &vol-mapred ./hadoop/conf/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
-
-x-hadoop-node: &hadoop-node
-  <<: *hadoop
+  command: ["hdfs", "datanode"]
+  healthcheck:
+    test: >-
+      hdfs dfsadmin -report -live 2>/dev/null | grep -qx "Hostname: $${HOSTNAME}"
+    interval: 30s
+    timeout: 20s
+    retries: 5
+    start_period: 60s
+    start_interval: 5s
   depends_on:
-    hdfs-data-init:
-      condition: service_completed_successfully
+    namenode:
+      condition: service_started
 
 services:
   # ---------------------------------------------------------------- Часть 1: HDFS
   hdfs-data-init:
-    <<: *hadoop
+    image: apache/hadoop:3.5.0
     user: root
     entrypoint: ["chown", "-R", "hadoop", "/dfs/name", "/dfs/data1", "/dfs/data2", "/dfs/data3"]
     volumes:
@@ -36,7 +40,7 @@ services:
       - datanode3-data:/dfs/data3
 
   namenode:
-    <<: *hadoop-node
+    image: apache/hadoop:3.5.0
     hostname: namenode
     command: ["hdfs", "namenode"]
     ports:
@@ -49,11 +53,13 @@ services:
       - *vol-hdfs
       - *vol-mapred
       - namenode-data:/dfs
+    depends_on:
+      hdfs-data-init:
+        condition: service_completed_successfully
 
   datanode1:
-    <<: *hadoop-node
+    <<: *datanode
     hostname: datanode1
-    command: ["hdfs", "datanode"]
     volumes:
       - *vol-lab
       - *vol-core
@@ -62,19 +68,17 @@ services:
       - datanode1-data:/dfs
 
   datanode2:
-    <<: *hadoop-node
+    <<: *datanode
     hostname: datanode2
-    command: ["hdfs", "datanode"]
     volumes:
       - *vol-lab
       - *vol-core
       - *vol-hdfs
       - *vol-mapred
       - datanode2-data:/dfs
-
+  
   datanode3:
-    <<: *hadoop-node
-    command: ["hdfs", "datanode"]
+    <<: *datanode
     hostname: datanode3
     volumes:
       - *vol-lab
@@ -83,12 +87,23 @@ services:
       - *vol-mapred
       - datanode3-data:/dfs
 
-  # hdfs-init:
-  #   <<: *hadoop
-  #   # Одноразовый init-сервис: дождаться кластера, сгенерировать файл, положить в HDFS.
-  #   command: ["bash", "/lab/init-hdfs.sh"]
-  #   depends_on: [namenode, datanode1]   # TODO: + остальные DataNode
-  #   restart: "no"
+  hdfs-init:
+    image: apache/hadoop:3.5.0
+    # Одноразовый init-сервис: дождаться кластера, сгенерировать файл, положить в HDFS.
+    command: ["bash", "/lab/init-hdfs.sh"]
+    depends_on:
+      datanode1:
+        condition: service_healthy
+      datanode2:
+        condition: service_healthy
+      datanode3:
+        condition: service_healthy
+    volumes:
+      - *vol-lab
+      - *vol-core
+      - *vol-hdfs
+      - *vol-mapred
+    restart: "no"
 
   # ---------------------------------------------------------------- Часть 2: ClickHouse
   # clickhouse:
