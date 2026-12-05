@@ -2,26 +2,20 @@
 <!-- Настройки HDFS. -->
 <configuration>
   <property>
-    <!-- TODO(сам): фактор репликации. Задание требует 3 — объясни в README, почему
-         при 3 DataNode это максимум и что будет при отказе одного узла. -->
     <name>dfs.replication</name>
-    <value>TODO</value>
+    <value>3</value>
   </property>
   <property>
-    <!-- TODO(сам): размер блока 16–32 МБ, значение в БАЙТАХ (или с суффиксом m).
-         Посчитай заранее, на сколько блоков разобьётся твой файл, и запиши в README. -->
     <name>dfs.blocksize</name>
-    <value>TODO</value>
+    <value>16777216</value>
   </property>
   <property>
-    <!-- TODO: каталог метаданных NameNode (должен совпасть с volume в compose.yaml) -->
     <name>dfs.namenode.name.dir</name>
-    <value>file:///TODO</value>
+    <value>file:///dfs/data</value>
   </property>
   <property>
-    <!-- TODO: каталог блоков DataNode (должен совпасть с volume в compose.yaml) -->
     <name>dfs.datanode.data.dir</name>
-    <value>file:///TODO</value>
+    <value>file:///dfs/data</value>
   </property>
 
   <!-- TODO: в Docker узлы видят друг друга по hostname, а не по IP хоста.

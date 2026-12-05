@@ -16,9 +16,10 @@
 ## Чек-лист
 
 ### Часть 1. Hadoop
-- [ ] Выбрать версию образа apache/hadoop, проверить наличие python3
-- [ ] `hadoop/conf/*.xml` — заполнить (blocksize/replication — **сам**)
-- [ ] `compose.yaml` — namenode + 3 datanode + hdfs-init, volumes
+- [x] Выбрать версию образа apache/hadoop, проверить наличие python3
+- [x] `hadoop/conf/*.xml` — заполнить (blocksize/replication — **сам**)
+- [x] `compose.yaml` — namenode + 3 datanode + hdfs-data-init, volumes
+- [ ] `compose.yaml` — hdfs-init
 - [ ] `hadoop/generate_events.py` — генератор ≥ 200 МБ с битыми строками
 - [ ] `hadoop/init-hdfs.sh` — ожидание кластера, идемпотентная загрузка
 - [ ] Скриншот 1: `hdfs fsck ... -files -blocks -locations`

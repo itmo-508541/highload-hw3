@@ -1,23 +1,12 @@
 # HW3. Большие данные и NoSQL: Hadoop, ClickHouse, Redis
 
-<!-- TODO: студент, группа, трек [devops]; ссылка на скринкаст (≤ 1 мин) -->
-
 ## Запуск
 
 ```bash
 docker compose up -d --build
-docker compose logs -f hdfs-init      # дождаться загрузки файла в HDFS
 ```
 
-<!-- TODO: требования к ресурсам (RAM/диск), сколько ждать инициализации,
-     как сбросить всё в ноль (docker compose down -v) -->
-
 ## Часть 1. Hadoop и MapReduce
-
-### Кластер и параметры HDFS
-
-<!-- TODO(сам): почему выбран именно такой dfs.blocksize и dfs.replication.
-     Расчёт: размер файла / размер блока = ожидаемое число блоков. -->
 
 ### Блоки и реплики
 
