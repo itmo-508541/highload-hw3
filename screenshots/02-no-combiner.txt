@@ -1,0 +1,57 @@
+===== Итоговые счётчики (no-combiner) =====
+2026-12-06 13:31:51 INFO  Job:1765 - Job job_local432826461_0001 completed successfully
+2026-12-06 13:31:51 INFO  Job:1772 - Counters: 40
+	File System Counters
+		FILE: Number of bytes read=144042682
+		FILE: Number of bytes written=669604440
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=1728471086
+		HDFS: Number of bytes written=119
+		HDFS: Number of read operations=255
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=16
+		HDFS: Number of bytes read erasure-coded=0
+	Map-Reduce Framework
+		Map input records=4679122
+		Map output records=4674499
+		Map output bytes=61566773
+		Map output materialized bytes=70915849
+		Input split bytes=1170
+		Combine input records=0
+		Combine output records=0
+		Reduce input groups=5
+		Reduce shuffle bytes=70915849
+		Reduce input records=4674499
+		Reduce output records=5
+		Spilled Records=9348998
+		Shuffled Maps =13
+		Failed Shuffles=0
+		Merged Map outputs=13
+		GC time elapsed (ms)=25
+		Total committed heap usage (bytes)=3353346048
+	HW3
+		BrokenAmount=1512
+		BrokenFields=1539
+		BrokenLines=4623
+		BrokenType=1572
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=209764375
+	File Output Format Counters 
+		Bytes Written=119
+2026-12-06 13:31:51 INFO  StreamJob:1029 - Output directory: /results/no-combiner
+
+===== Результат: type  количество  сумма amount =====
+add_to_cart	374055	12415371.07
+click	1167603	0.00
+purchase	233057	7719334.02
+refund	93109	3087868.73
+view	2806675	0.00

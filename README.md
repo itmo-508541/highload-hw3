@@ -6,34 +6,64 @@
 docker compose up -d --build
 ```
 
+Одна NameNode, три DataNode. Создание файла `/events/events.csv` происхдит в сервисе `hdfs-init`
+
+```bash
+docker compose logs hdfs-init # через 1-2 минуты будет увидеть файл /events/events.csv
+docker compose ps             # по завершении работы в списке сервисов hdfs-init уже не будет
+```
+
 ## Часть 1. Hadoop и MapReduce
 
 ### Блоки и реплики
 
 ```bash
-docker compose exec namenode hdfs fsck /events/events.csv -files -blocks -locations
+docker compose exec namenode hdfs fsck /events/events.csv -files -blocks
 ```
 
-<!-- TODO: совпало ли число блоков с расчётом? на каких DataNode лежат реплики? -->
+Для хранения файла `/events/events.csv` потребовалось 12 блоков по 16 Mb и ещё 1 блок на 8 Mb.
 
-![HDFS fsck](screenshots/TODO-hdfs-fsck.png)
+![HDFS fsck](screenshots/01-fsck-events-csv-files-blocks.png)
+
+Каждый блок имеет три реплики: `Live_repl=3`.
 
 ### MapReduce: combiner
 
-<!-- TODO: как устроены mapper/reducer, что считается битой строкой, имя счётчика -->
+Задача считает количество событий каждого типа и сумму `amount` по ним. Написана на Python и запускается через Hadoop Streaming в режиме `local`:
 
-| Счётчик                | Без combiner | С combiner |
-|------------------------|-------------:|-----------:|
-| Map output records     | TODO         | TODO       |
-| Combine input records  | —            | TODO       |
-| Combine output records | —            | TODO       |
-| Reduce input records   | TODO         | TODO       |
-| Битые строки (Counter) | TODO         | TODO       |
+```bash
+docker compose exec namenode bash /lab/run-job.sh no-combiner
+docker compose exec namenode bash /lab/run-job.sh with-combiner
+```
 
-<!-- TODO(сам): объяснить разницу. Почему Map output records одинаковый, а Reduce input — нет?
-     Почему результат задачи от combiner не меняется? -->
+Скрипт удаляет старый каталог результата `/results/<режим>`, запускает задачу, сохраняет полный лог в `/tmp/<режим>.log` внутри контейнера и печатает итоговые счётчики и результат.
 
-![MapReduce counters](screenshots/TODO-mr-combiner.png)
+**Mapper** ([`hadoop/mapper.py`](hadoop/mapper.py)) читает строки CSV `event_id,user_id,type,produced_at,amount`. Для каждой корректной строки печатает `<type>\t1\t<amount>`: ключ — тип события, значение — количество (1) и сумма. Сумма остаётся строкой, чтобы не терять точность на `float`.
+
+Строка считается битой, если:
+
+- полей не 5 (`BrokenFields`);
+- `event_id` или `user_id` не число (`BrokenId`);
+- тип не из списка `view, click, add_to_cart, purchase, refund` (`BrokenType`);
+- `amount` не вида «цифры, точка, две цифры» (`BrokenAmount`). Так отсекаются и `abc`, и `nan`, `inf`, `-5.00`, которые принял бы `float()`.
+
+Битая строка в результат не попадает. Mapper увеличивает пользовательский счётчик строкой в stderr `reporter:counter:HW3,BrokenLines,1`, а также счётчик её вида в той же группе `HW3`.
+
+**Reducer** ([`hadoop/reducer.py`](hadoop/reducer.py)) получает строки, отсортированные по типу, складывает количество и сумму, пока тип не сменится, и печатает `<type>\t<количество>\t<сумма>`. Суммы складываются в целых копейках. Вход и выход у reducer в одном формате, поэтому тот же файл используется как combiner в режиме `with-combiner`.
+
+Проверка: генератор печатает в лог `hdfs-init` сводку — `broken=4623` (`fields=1539 amount=1512 type=1572`), количество и `sum_amount` по типам. Счётчики `HW3` и результат задачи совпадают с ней до копейки.
+
+| Счётчик | [no-combiner](./screenshots/02-no-combiner.txt) | [with-combiner](./screenshots/03-with-combiner.txt) |
+|---|---:|---:|
+| Map output records         | 4674499      | 4674499    |
+| Combine input records      | —            | 4674499    |
+| Combine output records     | —            | 65         |
+| Reduce input records       | 4674499      | 65         |
+| Битые строки (BrokenLines) | 4623         | 4623       |
+
+`Map output records` не должен зависеть от способа запуска: это результат работы Map, это же количество `Reduce input records` попадает в Reduce без Combiner. С Combiner же на стадию Redude попадает значительно меньше записей, так как предварительно обрабатываются ещё до shuffle. Итоги и количество битых строк в обоих вариантах должно совпадать.
+
+![MapReduce counters](./screenshots/03-with-combiner.png)
 
 ### Отказ DataNode
 
