@@ -68,20 +68,39 @@ docker compose exec namenode bash /lab/run-job.sh with-combiner
 ### Отказ DataNode
 
 **Гипотеза (записана ДО эксперимента):**
-<!-- TODO(сам): что покажет fsck, будет ли читаться файл, отработает ли задача,
-     что произойдёт после возвращения узла -->
+
+После остановки одного или двух DataNode, при условии, что все блоки имеют реплики на всех нодах, данные останутся доступным для чтения. Операции типа MapReduce возможна. `hdfs fsck` покажет какой-то иной статус, не HEALTHY. До тех пор, пока количество DataNodes не будет равно `dfs.replication`, можно будет только читать файлы.
 
 ```bash
-# TODO: последовательность команд эксперимента
+docker compose stop datanode1
+docker compose exec namenode hdfs dfsadmin -report
+docker compose exec namenode hdfs fsck /events/events.csv -files -blocks
+
+docker compose exec namenode bash /lab/run-job.sh no-combiner
+docker compose exec namenode bash /lab/run-job.sh with-combiner
+
+docker compose start datanode1
+docker compose exec namenode hdfs dfsadmin -report
+docker compose exec namenode hdfs fsck /events/events.csv -files -blocks
 ```
 
 **Что получилось:**
-<!-- TODO(сам): факты из fsck (under-replicated blocks и т.п.) до/во время/после -->
 
-**Вывод:**
-<!-- TODO(сам): подтвердилась ли гипотеза и почему эксперимент закончился именно так -->
+* Записан результат выполнения команд [dfsadmin -report](./screenshots/04-dfsadmin-report.txt) и [fsck /events/events.csv -files -blocks](./screenshots/04-fsck-events-csv-files-blocks.txt).
+* После выключения одной DataNode все блоки были доступны для чтения. У NameNode была вся информация обр всех имеющихся блоках, но также было известно, что всего 2 из 3 DataNode имеют реплики этих блоков.
+* Статус так и остался HEALTHY.
+* Процедура MapReduce сработала без ошибок.
 
-![DataNode failure](screenshots/TODO-hdfs-failure.png)
+После отключения второй DataNode я сразу же запустил процедуру MapReduce. Процедура завершилась до того, как NameNode узнала о выключенной ноде. Операция завершилась с ошибкой:
+
+```
+2026-12-06 17:07:34 ERROR StreamJob:1026 - Job not successful!
+Streaming Command Failed!
+```
+
+Повторный же запуск с двумя выключенными нодами сработал успешно.
+
+![DataNode failure](./screenshots/04-mapreduce-failed.png)
 
 ## Часть 2. ClickHouse
 

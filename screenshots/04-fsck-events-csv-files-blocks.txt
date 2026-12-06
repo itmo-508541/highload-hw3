@@ -1,0 +1,70 @@
+covex@Dell-Covex:~/Yandex.Practicum/ipkn/highload-HW3$ docker compose exec namenode hdfs fsck /events/events.csv -files -blocks
+Connecting to namenode via http://namenode:9870/fsck?ugi=hadoop&files=1&blocks=1&path=%2Fevents%2Fevents.csv
+FSCK started by hadoop (auth:SIMPLE) from /192.168.48.2 for path /events/events.csv at Sun Dec 06 16:48:28 UTC 2026
+
+/events/events.csv 209715223 bytes, replicated: replication=3, 13 block(s):  Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741825_1001. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741826_1002. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741827_1003. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741828_1004. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741829_1005. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741830_1006. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741831_1007. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741832_1008. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741833_1009. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741834_1010. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741835_1011. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741836_1012. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+ Under replicated BP-214551004-192.168.48.2-1796572988172:blk_1073741837_1013. Target Replicas is 3 but found 2 live replica(s), 0 decommissioned replica(s), 0 decommissioning replica(s).
+0. BP-214551004-192.168.48.2-1796572988172:blk_1073741825_1001 len=16777216 Live_repl=2
+1. BP-214551004-192.168.48.2-1796572988172:blk_1073741826_1002 len=16777216 Live_repl=2
+2. BP-214551004-192.168.48.2-1796572988172:blk_1073741827_1003 len=16777216 Live_repl=2
+3. BP-214551004-192.168.48.2-1796572988172:blk_1073741828_1004 len=16777216 Live_repl=2
+4. BP-214551004-192.168.48.2-1796572988172:blk_1073741829_1005 len=16777216 Live_repl=2
+5. BP-214551004-192.168.48.2-1796572988172:blk_1073741830_1006 len=16777216 Live_repl=2
+6. BP-214551004-192.168.48.2-1796572988172:blk_1073741831_1007 len=16777216 Live_repl=2
+7. BP-214551004-192.168.48.2-1796572988172:blk_1073741832_1008 len=16777216 Live_repl=2
+8. BP-214551004-192.168.48.2-1796572988172:blk_1073741833_1009 len=16777216 Live_repl=2
+9. BP-214551004-192.168.48.2-1796572988172:blk_1073741834_1010 len=16777216 Live_repl=2
+10. BP-214551004-192.168.48.2-1796572988172:blk_1073741835_1011 len=16777216 Live_repl=2
+11. BP-214551004-192.168.48.2-1796572988172:blk_1073741836_1012 len=16777216 Live_repl=2
+12. BP-214551004-192.168.48.2-1796572988172:blk_1073741837_1013 len=8388631 Live_repl=2
+
+
+Status: HEALTHY
+ Number of data-nodes:	2
+ Number of racks:		1
+ Total dirs:			0
+ Total symlinks:		0
+
+Replicated Blocks:
+ Total size:	209715223 B
+ Total files:	1
+ Total blocks (validated):	13 (avg. block size 16131940 B)
+ Minimally replicated blocks:	13 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	13 (100.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+ Default replication factor:	3
+ Average block replication:	2.0
+ Missing blocks:		0
+ Corrupt blocks:		0
+ Missing replicas:		13 (33.333332 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Sun Dec 06 16:48:28 UTC 2026 in 2 milliseconds
+
+
+The filesystem under path '/events/events.csv' is HEALTHY

@@ -18,11 +18,16 @@
     <value>file:///dfs/data</value>
   </property>
 
-  <!-- TODO: в Docker узлы видят друг друга по hostname, а не по IP хоста.
-       Найди свойства dfs.client.use.datanode.hostname / dfs.datanode.use.datanode.hostname
-       и реши, нужны ли они тебе. -->
-
-  <!-- TODO: для эксперимента с отказом DataNode NameNode по умолчанию ждёт ~10 минут,
-       прежде чем признать узел мёртвым. Найди свойства heartbeat / recheck-interval,
-       которые это ускоряют, и объясни в README, что именно ты поменял. -->
+  <property>
+    <name>dfs.client.use.datanode.hostname</name>
+    <value>true</value>
+  </property>
+  <property>
+    <name>dfs.datanode.use.datanode.hostname</name>
+    <value>true</value>
+  </property>
+  <property>
+    <name>dfs.namenode.heartbeat.recheck-interval</name>
+    <value>5000</value>
+  </property>
 </configuration>
