@@ -108,7 +108,7 @@ Streaming Command Failed!
 
 - Данные — в именованном volume `clickhouse-data` (`/var/lib/clickhouse`).
 - `clickhouse/initdb` смонтирован в `/docker-entrypoint-initdb.d`. Скрипты выполняются по алфавиту — `01_schema.sql` (база `hw3`, таблица `events`) → `02_users.sql` (профиль, пользователь, права, квота) → `03_seed.sql` (10 млн строк), — и **только при первом старте**, пока в volume нет каталога `data`. Если скрипт упал, контейнер завершится, а следующий старт напишет `Skipping initialization`. Пересоздать базу: `docker compose down -v` (или удалить volume `clickhouse-data`).
-- Пароль `default` — переменная `CLICKHOUSE_PASSWORD`. Через SQL его не поменять: `default` описан в `users.xml`, а это хранилище только для чтения (`ALTER USER default …` → `ACCESS_STORAGE_READONLY`). `CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1` разрешает `default` создавать пользователей, профили и квоты из `02_users.sql`.
+- Пароль `default` — переменная `CLICKHOUSE_PASSWORD` в `compose.yml`. Через SQL его не поменять. `CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1` разрешает `default` создавать пользователей, профили и квоты из `02_users.sql`.
 - `ulimits nofile` 262144 — по рекомендации документации образа.
 
 Проверка загрузки (клиент внутри контейнера берёт пароль `default` из `CLICKHOUSE_PASSWORD`):
@@ -136,8 +136,6 @@ GRANT SELECT ON hw3.* TO analyst_ro
 covex@Dell-Covex:~/Yandex.Practicum/ipkn/highload-HW3$ docker compose exec clickhouse clickhouse-client -q "SELECT quota_name, start_time, end_time, queries, max_queries FROM system.quotas_usage WHERE quota_name = 'analyst_quota'"
 analyst_quota	2026-12-07 07:00:00	2026-12-07 08:00:00	6	100
 ```
-
-Пароль пользователя `default` в `compose.yaml` и `clickhouse/users.xml`.
 
 ### Запросы
 
