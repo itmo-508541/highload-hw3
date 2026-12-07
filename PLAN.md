@@ -19,21 +19,21 @@
 - [x] Выбрать версию образа apache/hadoop, проверить наличие python3
 - [x] `hadoop/conf/*.xml` — заполнить (blocksize/replication — **сам**)
 - [x] `compose.yaml` — namenode + 3 datanode + hdfs-data-init, volumes
-- [ ] `compose.yaml` — hdfs-init
-- [ ] `hadoop/generate_events.py` — генератор ≥ 200 МБ с битыми строками
-- [ ] `hadoop/init-hdfs.sh` — ожидание кластера, идемпотентная загрузка
-- [ ] Скриншот 1: `hdfs fsck ... -files -blocks -locations`
-- [ ] `hadoop/mapper.py`, `hadoop/reducer.py`, `hadoop/run-job.sh`
-- [ ] Скриншот 2: счётчики с combiner / без
-- [ ] Гипотеза об отказе DataNode в README (**сам, до эксперимента**)
-- [ ] Скриншот 3: fsck при остановленном DataNode и после возврата
+- [x] `compose.yaml` — hdfs-init
+- [x] `hadoop/generate_events.py` — генератор ≥ 200 МБ с битыми строками
+- [x] `hadoop/init-hdfs.sh` — ожидание кластера, идемпотентная загрузка
+- [x] Скриншот 1: `hdfs fsck ... -files -blocks -locations`
+- [x] `hadoop/mapper.py`, `hadoop/reducer.py`, `hadoop/run-job.sh`
+- [x] Скриншот 2: счётчики с combiner / без
+- [x] Гипотеза об отказе DataNode в README (**сам, до эксперимента**)
+- [x] Скриншот 3: fsck при остановленном DataNode и после возврата
 
 ### Часть 2. ClickHouse
-- [ ] Версия образа, volume, порты, init-каталог
-- [ ] `01_schema.sql` (ключи — **сам**)
-- [ ] `02_users.sql`: профиль, пользователь с sha256, GRANT, квота; пароль default
-- [ ] `03_seed.sql`: 10 млн строк с распределениями
-- [ ] `queries.sql` + 3 скриншота
+- [x] Версия образа, volume, порты, init-каталог
+- [x] `01_schema.sql` (ключи — **сам**)
+- [x] `02_users.sql`: профиль, пользователь с sha256, GRANT, квота; пароль default
+- [x] `03_seed.sql`: 10 млн строк с распределениями
+- [x] `queries/` + 3 скриншота
 
 ### Часть 3. Redis
 - [ ] Выбрать сценарий (rate limiter / лидерборд / блокировка)
