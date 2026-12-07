@@ -106,23 +106,22 @@ services:
     restart: "no"
 
   # ---------------------------------------------------------------- Часть 2: ClickHouse
-  # clickhouse:
-  #   image: clickhouse/clickhouse-server:TODO   # TODO: фиксированная версия, не latest
-  #   ports:
-  #     - "8123:8123"   # HTTP
-  #     - "9000:9000"   # нативный протокол
-  #   environment:
-  #     # TODO: как задать НЕпустой пароль пользователю default? Подумай, почему это
-  #     #       нельзя сделать через ALTER USER default в 02_users.sql
-  #     #       (подсказка: где хранится этот пользователь — users.xml или SQL?).
-  #     # TODO: какая переменная разрешает default-пользователю создавать других
-  #     #       пользователей через SQL (access management)?
-  #     CLICKHOUSE_PASSWORD: "TODO"
-  #   volumes:
-  #     - clickhouse-data:/var/lib/clickhouse
-  #     - ./clickhouse/initdb:/docker-entrypoint-initdb.d:ro
-  #     # TODO: вспомни, когда init-скрипты выполняются, а когда нет (пустой/непустой volume).
-  #   # TODO: ulimits nofile — посмотри рекомендации в документации образа.
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.9.48.3
+    ports:
+      - "8123:8123"   # HTTP
+      - "9000:9000"   # нативный протокол
+    environment:
+      CLICKHOUSE_PASSWORD: "Ower!y?"
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./clickhouse/initdb:/docker-entrypoint-initdb.d:ro
+      - ./clickhouse/queries:/queries:ro
+    ulimits:
+      nofile:        # рекомендация документации образа: ClickHouse открывает много файлов
+        soft: 262144
+        hard: 262144
 
   # ---------------------------------------------------------------- Часть 3: Redis
   # redis:
@@ -148,5 +147,5 @@ volumes:
   datanode1-data:
   datanode2-data:
   datanode3-data:
-  # clickhouse-data:
+  clickhouse-data:
   # redis-data:

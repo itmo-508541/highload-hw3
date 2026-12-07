@@ -1,10 +1,6 @@
--- Выполняется автоматически при ПЕРВОМ старте контейнера (пустой volume).
--- Порядок применения задаётся префиксом имени файла: 01_, 02_, 03_.
+CREATE DATABASE IF NOT EXISTS hw3;
 
--- TODO: отдельная база данных или default? Реши и используй её во всех файлах.
-CREATE DATABASE IF NOT EXISTS TODO;
-
-CREATE TABLE IF NOT EXISTS TODO.events
+CREATE TABLE IF NOT EXISTS hw3.events
 (
     event_time  DateTime,
     event_type  LowCardinality(String),   -- view, click, add_to_cart, purchase, refund
@@ -13,9 +9,5 @@ CREATE TABLE IF NOT EXISTS TODO.events
     amount      Decimal(12, 2)
 )
 ENGINE = MergeTree
--- TODO(сам): PARTITION BY. Чем грозят слишком мелкие партиции (например, по часу)?
-PARTITION BY TODO
--- TODO(сам): ORDER BY. Посмотри на три запроса из задания (clickhouse/queries.sql):
---   по каким столбцам они фильтруют и группируют? Порядок столбцов в ключе важен —
---   объясни свой выбор в README.
-ORDER BY (TODO);
+PARTITION BY toYYYYMM(event_time)
+ORDER BY (event_type,event_time,user_id);

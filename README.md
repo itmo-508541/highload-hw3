@@ -104,35 +104,84 @@ Streaming Command Failed!
 
 ## Часть 2. ClickHouse
 
-<!-- TODO: версия образа, volume, порядок init-скриптов -->
+Сервис `clickhouse`, образ `clickhouse/clickhouse-server:26.9.48.3` — фиксированный тег, чтобы повторный запуск «с нуля» дал тот же сервер.
 
-### Схема
+- Данные — в именованном volume `clickhouse-data` (`/var/lib/clickhouse`).
+- `clickhouse/initdb` смонтирован в `/docker-entrypoint-initdb.d`. Скрипты выполняются по алфавиту — `01_schema.sql` (база `hw3`, таблица `events`) → `02_users.sql` (профиль, пользователь, права, квота) → `03_seed.sql` (10 млн строк), — и **только при первом старте**, пока в volume нет каталога `data`. Если скрипт упал, контейнер завершится, а следующий старт напишет `Skipping initialization`. Пересоздать базу: `docker compose down -v` (или удалить volume `clickhouse-data`).
+- Пароль `default` — переменная `CLICKHOUSE_PASSWORD`. Через SQL его не поменять: `default` описан в `users.xml`, а это хранилище только для чтения (`ALTER USER default …` → `ACCESS_STORAGE_READONLY`). `CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1` разрешает `default` создавать пользователей, профили и квоты из `02_users.sql`.
+- `ulimits nofile` 262144 — по рекомендации документации образа.
 
-<!-- TODO(сам): обоснование PARTITION BY и ORDER BY применительно к запросам ниже -->
+Проверка загрузки (клиент внутри контейнера берёт пароль `default` из `CLICKHOUSE_PASSWORD`):
+
+```
+covex@Dell-Covex:~/Yandex.Practicum/ipkn/highload-HW3$ docker compose logs clickhouse | grep -E 'running|Skipping'
+clickhouse-1  | /entrypoint.sh: running /docker-entrypoint-initdb.d/01_schema.sql
+clickhouse-1  | /entrypoint.sh: running /docker-entrypoint-initdb.d/02_users.sql
+clickhouse-1  | /entrypoint.sh: running /docker-entrypoint-initdb.d/03_seed.sql
+covex@Dell-Covex:~/Yandex.Practicum/ipkn/highload-HW3$ docker compose exec clickhouse clickhouse-client -q "SELECT count(), min(event_time), max(event_time), uniqExact(user_id) FROM hw3.events" --format PrettyCompactMonoBlock
+   ┌──count()─┬─────min(event_time)─┬─────max(event_time)─┬─uniqExact(user_id)─┐
+1. │ 10000000 │ 2026-09-01 00:00:01 │ 2026-11-30 23:59:59 │             100000 │
+   └──────────┴─────────────────────┴─────────────────────┴────────────────────┘
+```
 
 ### Пользователи и квота
 
-<!-- TODO: что ограничено у analyst_ro, как проверить квоту (SHOW CREATE QUOTA, system.quotas_usage) -->
+```
+covex@Dell-Covex:~/Yandex.Practicum/ipkn/highload-HW3$ docker compose exec clickhouse clickhouse-client -q "SHOW CREATE SETTINGS PROFILE analyst_profile"
+CREATE SETTINGS PROFILE `analyst_profile` SETTINGS readonly = 1, max_memory_usage = 2000000000, max_execution_time = 30.
+covex@Dell-Covex:~/Yandex.Practicum/ipkn/highload-HW3$ docker compose exec clickhouse clickhouse-client -q "SHOW CREATE QUOTA analyst_quota"
+CREATE QUOTA analyst_quota FOR INTERVAL 1 hour MAX queries = 100 TO analyst_ro
+covex@Dell-Covex:~/Yandex.Practicum/ipkn/highload-HW3$ docker compose exec clickhouse clickhouse-client -q "SHOW GRANTS FOR analyst_ro"
+GRANT SELECT ON hw3.* TO analyst_ro
+covex@Dell-Covex:~/Yandex.Practicum/ipkn/highload-HW3$ docker compose exec clickhouse clickhouse-client -q "SELECT quota_name, start_time, end_time, queries, max_queries FROM system.quotas_usage WHERE quota_name = 'analyst_quota'"
+analyst_quota	2026-12-07 07:00:00	2026-12-07 08:00:00	6	100
+```
 
-### Данные
-
-<!-- TODO: как сгенерированы 10 млн строк, какие распределения и почему -->
+Пароль пользователя `default` в `compose.yaml` и `clickhouse/users.xml`.
 
 ### Запросы
 
 1. События по типу и часу
 
-   ![ClickHouse by hour](screenshots/TODO-ch-hour.png)
+Текст запроса: [05-ch-hour.sql](./clickhouse/queries/05-ch-hour.sql)
+
+Запуск:
+
+```bash
+docker compose exec clickhouse clickhouse-client --user analyst_ro --password 'Lvz7dt5TbwVXxmFV' --queries-file /queries/05-ch-hour.sql --format PrettyCompactMonoBlock
+```
+
+Скриншот:
+
+![ClickHouse by hour](screenshots/05-ch-hour.png)
 
 2. Топ-10 пользователей по сумме purchase
 
-   ![ClickHouse top users](screenshots/TODO-ch-top.png)
+Текст запроса: [06-ch-top.sql](./clickhouse/queries/06-ch-top.sql)
+
+Запуск:
+
+```bash
+docker compose exec clickhouse clickhouse-client --user analyst_ro --password 'Lvz7dt5TbwVXxmFV' --queries-file /queries/06-ch-top.sql --format PrettyCompactMonoBlock
+```
+
+Скриншот:
+
+![ClickHouse top users](screenshots/06-ch-top.png)
 
 3. Квантили amount по странам
 
-   ![ClickHouse quantiles](screenshots/TODO-ch-quantiles.png)
+Текст запроса: [07-ch-quantiles.sql](./clickhouse/queries/07-ch-quantiles.sql)
 
-<!-- TODO(сам): что видно в результатах (например, почему медиана такая) -->
+Запуск:
+
+```bash
+docker compose exec clickhouse clickhouse-client --user analyst_ro --password 'Lvz7dt5TbwVXxmFV' --queries-file /queries/07-ch-quantiles.sql --format PrettyCompactMonoBlock
+```
+
+Скриншот:
+
+![ClickHouse quantiles](screenshots/07-ch-quantiles.png)
 
 ## Часть 3. Redis
 

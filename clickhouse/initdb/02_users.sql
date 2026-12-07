@@ -1,17 +1,16 @@
--- Пользователь только для чтения с ограничениями и квотой.
+-- Профиль
+CREATE SETTINGS PROFILE IF NOT EXISTS analyst_profile
+    SETTINGS readonly = 1, max_memory_usage = 2000000000, max_execution_time = 30;
 
--- TODO: профиль настроек: readonly = 1, max_memory_usage = 2 GB (в байтах!), max_execution_time = 30
-CREATE SETTINGS PROFILE IF NOT EXISTS TODO SETTINGS TODO;
+-- Пароль хранится как sha256-хеш; сам пароль в README.
+CREATE USER IF NOT EXISTS analyst_ro
+    IDENTIFIED WITH sha256_hash BY '346a1cd61f8bea02358034922e9b576612e3cd886212f5c3caa5ce0edbdde95c'
+    SETTINGS PROFILE 'analyst_profile';
 
--- TODO: пароль хранится как sha256-хеш, а не открытым текстом.
---   Получить хеш:  echo -n 'мой_пароль' | sha256sum
---   Синтаксис:     IDENTIFIED WITH sha256_hash BY '<hex>'
---   Сам пароль в репозиторий не клади (только в README «для проверяющего» или в .env.example).
-CREATE USER IF NOT EXISTS analyst_ro IDENTIFIED WITH sha256_hash BY 'TODO' SETTINGS PROFILE 'TODO';
+-- Минимально необходимые права: только чтение таблиц базы hw3
+GRANT SELECT ON hw3.* TO analyst_ro;
 
--- TODO: какие права нужны аналитику? Минимально необходимые (GRANT SELECT ON ...).
-
--- TODO: квота — не более 100 запросов в час для analyst_ro.
---   Ищи в документации: CREATE QUOTA ... FOR INTERVAL ... MAX queries = ... TO ...
-
--- Пароль пользователя default: см. TODO в compose.yaml (сервис clickhouse).
+-- Квота: не более 100 запросов за час
+CREATE QUOTA IF NOT EXISTS analyst_quota
+    FOR INTERVAL 1 hour MAX queries = 100
+    TO analyst_ro;
