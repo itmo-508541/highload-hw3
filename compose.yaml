@@ -124,23 +124,21 @@ services:
         hard: 262144
 
   # ---------------------------------------------------------------- Часть 3: Redis
-  # redis:
-  #   image: redis:TODO             # TODO: фиксированная версия
-  #   command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
-  #   volumes:
-  #     - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
-  #     - redis-data:/data          # здесь будет лежать AOF
-  #   ports:
-  #     - "6379:6379"               # TODO: нужен ли порт наружу, если нагрузка идёт из контейнера?
+  redis:
+    image: redis:8.6.3
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis-data:/data          # здесь будет лежать AOF
 
-  # redis-load:
-  #   # Генератор нагрузки. Запуск вручную: docker compose run --rm redis-load
-  #   build: ./redis
-  #   profiles: ["tools"]           # чтобы не стартовал на обычном `up`
-  #   depends_on: [redis]
-  #   environment:
-  #     REDIS_HOST: redis
-  #     # TODO: параметры нагрузки (число операций, потоков и т.п.) через env
+  redis-load:
+    # Генератор нагрузки. Запуск вручную: docker compose run --rm redis-load
+    build: ./redis
+    profiles: ["tools"]           # чтобы не стартовал на обычном `up`
+    depends_on: [redis]
+    environment:
+      REDIS_HOST: redis
+      # TODO: параметры нагрузки (число операций, потоков и т.п.) через env
 
 volumes:
   namenode-data:
@@ -148,4 +146,4 @@ volumes:
   datanode2-data:
   datanode3-data:
   clickhouse-data:
-  # redis-data:
+  redis-data:
