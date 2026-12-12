@@ -9,7 +9,7 @@
 import argparse
 import csv
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 
 def percentile(sorted_values: list, p: float) -> float:
@@ -49,7 +49,13 @@ def main() -> None:
     print(f"журналов: {len(args.files)}, операций: {len(rows)} "
           f"(разрешено {allowed}, отклонено {len(ok) - allowed}, ошибок {errors})")
     print(f"длительность: {duration_s:.2f} с, пропускная способность: {len(rows) / duration_s:.0f} оп/с")
-    print("латентность, мс (все замеры вместе): "
+    if errors:
+        kinds = Counter(r["error"] for r in rows if r["result"] == "error")
+        print("ошибки Redis: " + ", ".join(f"{k} {n}" for k, n in kinds.most_common()))
+    if not ok:
+        print("ПРОВЕРКА: нет успешных операций — проверять нечего")
+        sys.exit(1)
+    print("латентность, мс (успешные, все замеры вместе): "
           + ", ".join(f"p{p:g}={percentile(lat_ms, p):.3f}" for p in (50, 95, 99, 99.9))
           + f", max={lat_ms[-1]:.3f}")
 

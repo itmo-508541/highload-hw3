@@ -1,10 +1,5 @@
 # HW3: Hadoop (HDFS + MapReduce), ClickHouse, Redis.
 # Всё поднимается одной командой: docker compose up -d --build
-#
-# Метки в комментариях:
-#   TODO       — можно доделать с помощью AI (каркас, конфиги, шаблоны).
-#   TODO(сам)  — по правилам задания решаешь САМ (блок/репликация, ключи ClickHouse,
-#                политика вытеснения Redis, гипотезы и выводы).
 
 x-hadoop-volumes:
   - &vol-lab    ./hadoop:/lab:ro            # скрипты, mapper/reducer, генератор

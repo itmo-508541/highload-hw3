@@ -189,14 +189,74 @@ docker compose exec clickhouse clickhouse-client --user analyst_ro --password 'L
 
 ### Сценарий: ограничитель частоты запросов (rate limiter) на INCR + EXPIRE
 
-<!-- TODO: какой сценарий выбран, как устроен, какие гарантии/ограничения -->
+Каждый запрос клиента - это один вызов скрипта Lua `INCR` + `EXPIRE`: 
+
+- если возвращаемое значении `INCR rt:<RUN_ID>:<клиент>` равно 1 , то устанавливается `EXPIRE` на `WINDOW_S=5` секунд
+- запрос разрешён, если значение не больше `LIMIT=300`
+- окно начинается с первого запроса клиента и заканчивается, когда истекает ключ
+
+Скрипт выполняется атомарно, поэтому параллельные запросы получают разные значения счётчика, а ключ не остаётся без срока, даже если клиент упадёт. [`load.py`](redis/load.py) запускает `WORKERS=16` потоков, каждый запрос — от случайного из `CLIENTS=100` клиентов, и пишет журнал в `redis/logs/`.
+
+[`analyze.py`](redis/analyze.py) на хосте считает пропускную способность и p50/p95/p99 по всем замерам. Он проверяет каждое окно: значения счётчика идут 1…M без пропусков и повторов, разрешено ровно min(M, `LIMIT`), у ключей есть TTL.
+
+Ограничения: на стыке двух окон может пройти до `LIMIT*2` за короткий интервал. Нагрузка замкнутая (поток ждёт ответа), поэтому хвост латентности занижен, а скорость одной копии упирается в Python, а не в Redis. Копии, запущенные через `--scale`, делят лимит с общим `RUN_ID`. Ошибки Redis считаются отдельно и в перцентили не входят.
+
+
+**Запуск с параметрами по умолчанию (RUN_ID=r1, LIMIT=300, CLIENTS=100, 200 000 операций):**
 
 ```bash
+rm -f redis/logs/*.csv
+docker compose down -v --rmi local
+docker compose up -d redis
 docker compose run --rm redis-load
+python3 redis/analyze.py redis/logs/r1-*.csv --limit 300 --window 5
 ```
 
-![Redis config](screenshots/TODO-redis-config.png)
-![Redis load](screenshots/TODO-redis-load.png)
-![Redis state](screenshots/TODO-redis-state.png)
+![Redis config](screenshots/08-redis-r1.png)
 
-<!-- TODO(сам): выводы по результатам нагрузки -->
+**Уменьшенный лимит в 5 секунд с 300 до 50 операций:**
+
+```bash
+RUN_ID=limit50 LIMIT=50 docker compose run --rm redis-load
+python3 redis/analyze.py redis/logs/limit50-*.csv --limit 50 --window 5
+```
+
+![Redis config](screenshots/09-redis-limit50.png)
+
+**Ограничение в 2 мегабайта памяти для Redis и 10 000 клиентов:**
+
+```bash
+docker compose down -v --rmi local
+docker compose up -d redis
+docker compose exec redis redis-cli CONFIG SET maxmemory 2mb
+RUN_ID=lowmem CLIENTS=10000 docker compose run --rm redis-load
+python3 redis/analyze.py redis/logs/lowmem-*.csv --limit 300 --window 5
+docker compose exec redis redis-cli INFO memory | grep -E '^(used_memory_human|maxmemory_human|maxmemory_policy):'
+docker compose exec redis redis-cli INFO stats | grep evicted_keys
+docker compose exec redis redis-cli INFO errorstats
+#docker compose exec redis redis-cli CONFIG SET maxmemory 128mb
+```
+
+![Redis config](screenshots/10-redis-lowmem.png)
+
+Ограничения по памяти нужно подбирать под конкретный профиль нагрузки: количество требуемой памяти зависит от того, сколько разных клиентов сделало запрос в последние 5 секунд.
+
+```bash
+docker compose down -v --rmi local
+docker compose up -d redis
+docker compose exec redis redis-cli CONFIG SET maxmemory 2mb
+docker compose exec redis redis-cli INFO memory | grep -E '^(used_memory|maxmemory):'
+# свободая память (это maxmemory:2097152 минус used_memory:1393080) равна 704072
+python3 -c 'for i in range(10000): print("INCR rt:test:c%d\r\nEXPIRE rt:test:c%d 60\r" % (i, i))' | docker compose exec -T redis redis-cli --pipe
+# All data transferred. Waiting for the last reply...
+# Last reply received from server.
+# errors: 0, replies: 20000
+docker compose exec redis redis-cli INFO memory | grep -E '^(used_memory|maxmemory):'
+# тот же расчёт свободой памятм (это maxmemory:2097152 минус used_memory:2097248)
+```
+
+Значит на один ключ требуется примерно 71 байт:
+
+- для 10000 клиентов с доступной памятью менее 700Kb памяти для всех не хватит
+- для дефолтного профиля `r1` со 100 клиентами памяти хватит всегда
+- 128Mb хватит примерно на 1,7 миллионов клиентов
