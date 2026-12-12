@@ -138,7 +138,15 @@ services:
     depends_on: [redis]
     environment:
       REDIS_HOST: redis
-      # TODO: параметры нагрузки (число операций, потоков и т.п.) через env
+      # Параметры нагрузки; переопределить при запуске: RUN_ID=r2 docker compose run ...
+      RUN_ID: ${RUN_ID:-r1}         # общий префикс ключей для всех копий одного прогона
+      TOTAL_OPS: ${TOTAL_OPS:-200000}  # операций в одной копии
+      WORKERS: ${WORKERS:-16}       # потоков в одной копии
+      LIMIT: ${LIMIT:-300}          # N: запросов клиента за окно
+      WINDOW_S: ${WINDOW_S:-5}      # окно, секунды
+      CLIENTS: ${CLIENTS:-100}      # K: число клиентов
+    volumes:
+      - ./redis/logs:/logs          # журналы прогонов: их разбирает redis/analyze.py на хосте
 
 volumes:
   namenode-data:
