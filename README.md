@@ -191,7 +191,7 @@ docker compose exec clickhouse clickhouse-client --user analyst_ro --password 'L
 
 Каждый запрос клиента - это один вызов скрипта Lua `INCR` + `EXPIRE`: 
 
-- если возвращаемое значении `INCR rt:<RUN_ID>:<клиент>` равно 1 , то устанавливается `EXPIRE` на `WINDOW_S=5` секунд
+- если возвращаемое значение `INCR rt:<RUN_ID>:<клиент>` равно 1 , то устанавливается `EXPIRE` на `WINDOW_S=5` секунд
 - запрос разрешён, если значение не больше `LIMIT=300`
 - окно начинается с первого запроса клиента и заканчивается, когда истекает ключ
 
@@ -245,18 +245,30 @@ docker compose exec redis redis-cli INFO errorstats
 docker compose down -v --rmi local
 docker compose up -d redis
 docker compose exec redis redis-cli CONFIG SET maxmemory 2mb
-docker compose exec redis redis-cli INFO memory | grep -E '^(used_memory|maxmemory):'
-# свободая память (это maxmemory:2097152 минус used_memory:1393080) равна 704072
+docker compose exec redis redis-cli INFO memory | grep -E '^(used_memory|maxmemory|evicted_keys):'
+# used_memory:1393080
+# maxmemory:2097152
+#
+# свободная память - 2097152-1393080=704072
 python3 -c 'for i in range(10000): print("INCR rt:test:c%d\r\nEXPIRE rt:test:c%d 60\r" % (i, i))' | docker compose exec -T redis redis-cli --pipe
 # All data transferred. Waiting for the last reply...
 # Last reply received from server.
 # errors: 0, replies: 20000
+#
+# все запросы прошли без ошибок!
 docker compose exec redis redis-cli INFO memory | grep -E '^(used_memory|maxmemory):'
-# тот же расчёт свободой памятм (это maxmemory:2097152 минус used_memory:2097248)
+# used_memory:2097272
+# maxmemory:2097152
+docker compose exec redis redis-cli INFO stats | grep -E 'evicted_keys|expired_keys'
+# expired_keys:0
+# expired_keys_active:0
+# evicted_keys:762
 ```
 
-Значит на один ключ требуется примерно 71 байт:
+Значит на один ключ требуется `(2097272 - 1393080) / (10000 - 762)`, примерно 77 байт:
 
-- для 10000 клиентов с доступной памятью менее 700Kb памяти для всех не хватит
+- с доступной памятью в `704072` байт этой памяти хватит только для `704072 / 77`, примерно для 9143 клиента
 - для дефолтного профиля `r1` со 100 клиентами памяти хватит всегда
-- 128Mb хватит примерно на 1,7 миллионов клиентов
+- 128Mb хватит для `128 * 1024 * 1024 / 77`, примерно для 1743087 клиентов
+
+При исчерпании памяти, клиенты с вытесненными ключами будут считаться "новыми".
